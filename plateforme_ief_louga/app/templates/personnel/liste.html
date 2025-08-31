@@ -1,0 +1,445 @@
+{% extends "base.html" %}
+
+{% block title %}Personnel - IEF Louga{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Gestion du Personnel</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalNouveauPersonnel">
+                <i class="fas fa-plus me-1"></i>Nouveau Personnel
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="exportPersonnel()">
+                <i class="fas fa-download me-1"></i>Exporter
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Filtres et recherche -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3" id="filterForm">
+            <div class="col-md-3">
+                <label class="form-label">Recherche</label>
+                <input type="text" class="form-control" name="search" value="{{ request.args.get('search', '') }}" 
+                       placeholder="Nom, prénom, fonction...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Fonction</label>
+                <select class="form-select" name="fonction">
+                    <option value="">Toutes les fonctions</option>
+                    {% for fonction in fonctions %}
+                        <option value="{{ fonction }}" 
+                                {% if request.args.get('fonction') == fonction %}selected{% endif %}>
+                            {{ fonction }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Genre</label>
+                <select class="form-select" name="genre">
+                    <option value="">Tous les genres</option>
+                    <option value="M" {% if request.args.get('genre') == 'M' %}selected{% endif %}>Masculin</option>
+                    <option value="F" {% if request.args.get('genre') == 'F' %}selected{% endif %}>Féminin</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Tranche d'âge</label>
+                <select class="form-select" name="age">
+                    <option value="">Tous les âges</option>
+                    <option value="20-30" {% if request.args.get('age') == '20-30' %}selected{% endif %}>20-30 ans</option>
+                    <option value="30-40" {% if request.args.get('age') == '30-40' %}selected{% endif %}>30-40 ans</option>
+                    <option value="40-50" {% if request.args.get('age') == '40-50' %}selected{% endif %}>40-50 ans</option>
+                    <option value="50+" {% if request.args.get('age') == '50+' %}selected{% endif %}>50+ ans</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search me-1"></i>Filtrer
+                    </button>
+                    <a href="{{ url_for('personnel.liste') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-1"></i>Effacer
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Statistiques rapides -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-primary">{{ pagination.total }}</h3>
+                <p class="text-muted mb-0">Total Personnel</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-success">{{ stats.enseignants }}</h3>
+                <p class="text-muted mb-0">Enseignants</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-info">{{ stats.hommes }}</h3>
+                <p class="text-muted mb-0">Hommes</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-warning">{{ stats.femmes }}</h3>
+                <p class="text-muted mb-0">Femmes</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Liste du personnel -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="card-title mb-0">Liste du Personnel</h5>
+    </div>
+    <div class="card-body">
+        {% if personnel %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>
+                                <a href="{{ url_for('personnel.liste', sort='nom', 
+                                         order='desc' if request.args.get('sort') == 'nom' and request.args.get('order') == 'asc' else 'asc',
+                                         **request.args) }}" 
+                                   class="text-decoration-none">
+                                    Nom complet
+                                    {% if request.args.get('sort') == 'nom' %}
+                                        <i class="fas fa-sort-{{ 'up' if request.args.get('order') == 'asc' else 'down' }}"></i>
+                                    {% endif %}
+                                </a>
+                            </th>
+                            <th>Genre</th>
+                            <th>Âge</th>
+                            <th>Fonction</th>
+                            <th>Lieu de service</th>
+                            <th>Contact</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for person in personnel %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar me-3">
+                                            <div class="avatar-circle bg-{{ 'primary' if person.genre == 'M' else 'pink' }}">
+                                                {{ person.nom[0] if person.nom else '?' }}{{ person.prenom[0] if person.prenom else '' }}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <strong>{{ person.nom_complet }}</strong>
+                                            {% if person.date_naissance %}
+                                                <br><small class="text-muted">Né(e) le {{ person.date_naissance.strftime('%d/%m/%Y') if person.date_naissance else '-' }}</small>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if person.genre %}
+                                        <span class="badge bg-{{ 'primary' if person.genre == 'M' else 'pink' }}">
+                                            {{ 'Homme' if person.genre == 'M' else 'Femme' }}
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if person.age %}
+                                        {{ person.age }} ans
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if person.fonction %}
+                                        <span class="badge bg-secondary">{{ person.fonction }}</span>
+                                    {% else %}
+                                        <span class="text-muted">Non renseigné</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if person.lieu_service %}
+                                        <i class="fas fa-map-marker-alt text-muted me-1"></i>{{ person.lieu_service }}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if person.telephone %}
+                                        <i class="fas fa-phone text-success me-1"></i>{{ person.telephone }}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{{ url_for('personnel.detail', id=person.id) }}" 
+                                           class="btn btn-outline-primary" title="Voir détails">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-outline-secondary" 
+                                                data-bs-toggle="modal" data-bs-target="#modalEditPersonnel" 
+                                                onclick="loadPersonnelData({{ person.id }})" title="Modifier">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger" 
+                                                onclick="deletePersonnel({{ person.id }})" title="Supprimer">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if pagination.pages > 1 %}
+                <nav aria-label="Pagination du personnel">
+                    <ul class="pagination justify-content-center">
+                        {% if pagination.has_prev %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('personnel.liste', page=pagination.prev_num, **request.args) }}">
+                                    <i class="fas fa-chevron-left"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% for page_num in pagination.iter_pages() %}
+                            {% if page_num %}
+                                {% if page_num != pagination.page %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('personnel.liste', page=page_num, **request.args) }}">
+                                            {{ page_num }}
+                                        </a>
+                                    </li>
+                                {% else %}
+                                    <li class="page-item active">
+                                        <span class="page-link">{{ page_num }}</span>
+                                    </li>
+                                {% endif %}
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if pagination.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('personnel.liste', page=pagination.next_num, **request.args) }}">
+                                    <i class="fas fa-chevron-right"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">Aucun personnel trouvé</h5>
+                <p class="text-muted">Essayez de modifier vos critères de recherche.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal Nouveau Personnel -->
+<div class="modal fade" id="modalNouveauPersonnel" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Nouveau Personnel</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formNouveauPersonnel">
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Nom *</label>
+                            <input type="text" class="form-control" name="nom" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Prénom *</label>
+                            <input type="text" class="form-control" name="prenom" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Genre</label>
+                            <select class="form-select" name="genre">
+                                <option value="">Sélectionner...</option>
+                                <option value="M">Masculin</option>
+                                <option value="F">Féminin</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Date de naissance</label>
+                            <input type="date" class="form-control" name="date_naissance">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Âge</label>
+                            <input type="number" class="form-control" name="age" min="18" max="70">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Fonction *</label>
+                            <select class="form-select" name="fonction" required>
+                                <option value="">Sélectionner...</option>
+                                <option value="Enseignant">Enseignant</option>
+                                <option value="Directeur">Directeur</option>
+                                <option value="Surveillant">Surveillant</option>
+                                <option value="Secrétaire">Secrétaire</option>
+                                <option value="Gardien">Gardien</option>
+                                <option value="Autre">Autre</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Lieu de service</label>
+                            <input type="text" class="form-control" name="lieu_service">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Téléphone</label>
+                            <input type="tel" class="form-control" name="telephone">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" name="email">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block head %}
+<style>
+    .avatar-circle {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        font-size: 14px;
+    }
+    
+    .bg-pink {
+        background-color: #e91e63 !important;
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Soumission du formulaire de nouveau personnel
+    document.getElementById('formNouveauPersonnel').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const data = Object.fromEntries(formData);
+        
+        fetch('/api/personnel', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Erreur lors de l\'enregistrement: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            alert('Erreur lors de l\'enregistrement');
+        });
+    });
+
+    // Charger les données d'un personnel pour modification
+    function loadPersonnelData(id) {
+        fetch(`/api/personnel/${id}`)
+            .then(response => response.json())
+            .then(data => {
+                // Remplir le formulaire de modification
+                // Implémenter selon les besoins
+            });
+    }
+
+    // Supprimer un personnel
+    function deletePersonnel(id) {
+        if (confirm('Êtes-vous sûr de vouloir supprimer ce personnel ?')) {
+            fetch(`/api/personnel/${id}`, {
+                method: 'DELETE'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Erreur lors de la suppression: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                alert('Erreur lors de la suppression');
+            });
+        }
+    }
+
+    // Exporter le personnel
+    function exportPersonnel() {
+        const params = new URLSearchParams(window.location.search);
+        params.set('export', 'excel');
+        window.open(`/personnel/export?${params.toString()}`);
+    }
+
+    // Calculer l'âge automatiquement
+    document.querySelector('input[name="date_naissance"]').addEventListener('change', function() {
+        if (this.value) {
+            const birthDate = new Date(this.value);
+            const today = new Date();
+            let age = today.getFullYear() - birthDate.getFullYear();
+            const monthDiff = today.getMonth() - birthDate.getMonth();
+            
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                age--;
+            }
+            
+            document.querySelector('input[name="age"]').value = age;
+        }
+    });
+</script>
+{% endblock %}

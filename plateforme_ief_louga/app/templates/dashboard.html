@@ -1,0 +1,378 @@
+{% extends "base.html" %}
+
+{% block title %}Tableau de Bord - IEF Louga{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Tableau de Bord</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="refreshDashboard()">
+                <i class="fas fa-sync-alt me-1"></i>Actualiser
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Statistiques principales -->
+<div class="row mb-4" id="statsContainer">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card">
+            <div class="content">
+                <div class="stats-number" id="totalEtablissements">-</div>
+                <div class="stats-label text-muted">Établissements</div>
+            </div>
+            <i class="fas fa-school stats-icon text-primary"></i>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card">
+            <div class="content">
+                <div class="stats-number" id="totalPersonnel">-</div>
+                <div class="stats-label text-muted">Personnel</div>
+            </div>
+            <i class="fas fa-users stats-icon text-success"></i>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card">
+            <div class="content">
+                <div class="stats-number" id="tauxContact">-</div>
+                <div class="stats-label text-muted">Taux Contact (%)</div>
+            </div>
+            <i class="fas fa-phone stats-icon text-warning"></i>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card">
+            <div class="content">
+                <div class="stats-number" id="ageMoyen">-</div>
+                <div class="stats-label text-muted">Âge Moyen</div>
+            </div>
+            <i class="fas fa-calendar stats-icon text-info"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Graphiques -->
+<div class="row mb-4">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>
+                    Établissements par Type
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="chartEtablissementsType" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>
+                    Personnel par Tranche d'Âge
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="chartPersonnelAge" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tableaux récents -->
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-school me-2"></i>
+                    Derniers Établissements
+                </h5>
+                <a href="{{ url_for('etablissements.liste') }}" class="btn btn-sm btn-outline-primary">
+                    Voir tout
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="tableEtablissements">
+                        <thead>
+                            <tr>
+                                <th>Nom</th>
+                                <th>Type</th>
+                                <th>Commune</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="3" class="text-center">
+                                    <span class="loading"></span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-users me-2"></i>
+                    Personnel Récent
+                </h5>
+                <a href="{{ url_for('personnel.liste') }}" class="btn btn-sm btn-outline-primary">
+                    Voir tout
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="tablePersonnel">
+                        <thead>
+                            <tr>
+                                <th>Nom</th>
+                                <th>Fonction</th>
+                                <th>Lieu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="3" class="text-center">
+                                    <span class="loading"></span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Indicateurs de performance -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-line me-2"></i>
+                    Indicateurs de Performance
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 text-center">
+                        <div class="mb-2">
+                            <i class="fas fa-graduation-cap fa-2x text-primary"></i>
+                        </div>
+                        <h6>Écoles Primaires</h6>
+                        <span class="badge bg-primary" id="badgeEcolesPrimaires">-</span>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="mb-2">
+                            <i class="fas fa-university fa-2x text-success"></i>
+                        </div>
+                        <h6>Collèges</h6>
+                        <span class="badge bg-success" id="badgeColleges">-</span>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="mb-2">
+                            <i class="fas fa-building fa-2x text-warning"></i>
+                        </div>
+                        <h6>Lycées</h6>
+                        <span class="badge bg-warning" id="badgeLycees">-</span>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="mb-2">
+                            <i class="fas fa-chalkboard-teacher fa-2x text-info"></i>
+                        </div>
+                        <h6>Enseignants</h6>
+                        <span class="badge bg-info" id="badgeEnseignants">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let chartEtablissementsType = null;
+    let chartPersonnelAge = null;
+
+    // Charger les données du dashboard
+    function loadDashboardData() {
+        fetch('/api/stats/dashboard')
+            .then(response => response.json())
+            .then(data => {
+                // Mettre à jour les statistiques principales
+                document.getElementById('totalEtablissements').textContent = data.kpi.total_etablissements;
+                document.getElementById('totalPersonnel').textContent = data.kpi.total_personnel;
+                document.getElementById('tauxContact').textContent = data.kpi.taux_contact + '%';
+                document.getElementById('ageMoyen').textContent = data.kpi.age_moyen;
+                
+                // Mettre à jour les badges
+                if (data.etablissements.par_type) {
+                    document.getElementById('badgeEcolesPrimaires').textContent = 
+                        data.etablissements.par_type['École primaire'] || 0;
+                    document.getElementById('badgeColleges').textContent = 
+                        data.etablissements.par_type['Collège'] || 0;
+                    document.getElementById('badgeLycees').textContent = 
+                        data.etablissements.par_type['Lycée'] || 0;
+                }
+                
+                document.getElementById('badgeEnseignants').textContent = 
+                    data.personnel.par_fonction?.Enseignant || 0;
+                
+                // Animer les nombres
+                animateNumbers();
+            })
+            .catch(error => {
+                console.error('Erreur lors du chargement des statistiques:', error);
+            });
+    }
+
+    // Charger les graphiques
+    function loadCharts() {
+        // Graphique établissements par type
+        fetch('/api/graphiques/etablissements-par-type')
+            .then(response => response.json())
+            .then(data => {
+                const ctx = document.getElementById('chartEtablissementsType').getContext('2d');
+                
+                if (chartEtablissementsType) {
+                    chartEtablissementsType.destroy();
+                }
+                
+                chartEtablissementsType = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            data: data.data,
+                            backgroundColor: data.backgroundColor,
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            });
+
+        // Graphique personnel par âge
+        fetch('/api/graphiques/personnel-par-age')
+            .then(response => response.json())
+            .then(data => {
+                const ctx = document.getElementById('chartPersonnelAge').getContext('2d');
+                
+                if (chartPersonnelAge) {
+                    chartPersonnelAge.destroy();
+                }
+                
+                chartPersonnelAge = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            label: 'Nombre de personnel',
+                            data: data.data,
+                            backgroundColor: data.backgroundColor,
+                            borderWidth: 1,
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            });
+    }
+
+    // Charger les tableaux
+    function loadTables() {
+        // Charger établissements récents
+        fetch('/api/etablissements?per_page=5')
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.querySelector('#tableEtablissements tbody');
+                let html = '';
+                
+                data.etablissements.slice(0, 5).forEach(etab => {
+                    html += `
+                        <tr>
+                            <td><a href="/etablissements/${etab.id}" class="text-decoration-none">${etab.nom}</a></td>
+                            <td><span class="badge bg-secondary">${etab.type_etablissement}</span></td>
+                            <td>${etab.commune}</td>
+                        </tr>
+                    `;
+                });
+                
+                tbody.innerHTML = html;
+            });
+
+        // Charger personnel récent
+        fetch('/api/personnel?per_page=5')
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.querySelector('#tablePersonnel tbody');
+                let html = '';
+                
+                data.personnel.slice(0, 5).forEach(pers => {
+                    html += `
+                        <tr>
+                            <td><a href="/personnel/${pers.id}" class="text-decoration-none">${pers.nom_complet}</a></td>
+                            <td><span class="badge bg-info">${pers.fonction}</span></td>
+                            <td>${pers.lieu_service || '-'}</td>
+                        </tr>
+                    `;
+                });
+                
+                tbody.innerHTML = html;
+            });
+    }
+
+    // Actualiser le dashboard
+    function refreshDashboard() {
+        loadDashboardData();
+        loadCharts();
+        loadTables();
+    }
+
+    // Initialisation
+    document.addEventListener('DOMContentLoaded', function() {
+        loadDashboardData();
+        loadCharts();
+        loadTables();
+    });
+</script>
+{% endblock %}

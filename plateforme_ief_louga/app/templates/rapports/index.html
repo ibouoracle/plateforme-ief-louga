@@ -1,0 +1,489 @@
+{% extends "base.html" %}
+
+{% block title %}Rapports et Analyses - IEF Louga{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Rapports et Analyses</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="generateReport()">
+                <i class="fas fa-file-pdf me-1"></i>Générer PDF
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-success" onclick="exportExcel()">
+                <i class="fas fa-file-excel me-1"></i>Export Excel
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Sélecteur de période -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form class="row g-3" id="periodForm">
+            <div class="col-md-3">
+                <label class="form-label">Période d'analyse</label>
+                <select class="form-select" name="periode" onchange="updateCharts()">
+                    <option value="all">Toutes les données</option>
+                    <option value="2024">Année 2024</option>
+                    <option value="2023">Année 2023</option>
+                    <option value="last_6_months">6 derniers mois</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Type de rapport</label>
+                <select class="form-select" name="type_rapport" onchange="updateCharts()">
+                    <option value="general">Rapport général</option>
+                    <option value="etablissements">Établissements uniquement</option>
+                    <option value="personnel">Personnel uniquement</option>
+                    <option value="comparatif">Analyse comparative</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Grouper par</label>
+                <select class="form-select" name="grouper_par" onchange="updateCharts()">
+                    <option value="commune">Commune</option>
+                    <option value="type">Type d'établissement</option>
+                    <option value="fonction">Fonction du personnel</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">&nbsp;</label>
+                <button type="button" class="btn btn-primary w-100" onclick="updateCharts()">
+                    <i class="fas fa-sync-alt me-1"></i>Actualiser
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Indicateurs clés -->
+<div class="row mb-4">
+    <div class="col-lg-8">
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h3 id="kpiEtablissements">769</h3>
+                                <p class="mb-0">Établissements Total</p>
+                            </div>
+                            <i class="fas fa-school fa-2x opacity-75"></i>
+                        </div>
+                        <div class="progress mt-2" style="height: 4px;">
+                            <div class="progress-bar bg-light" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h3 id="kpiPersonnel">2883</h3>
+                                <p class="mb-0">Personnel Total</p>
+                            </div>
+                            <i class="fas fa-users fa-2x opacity-75"></i>
+                        </div>
+                        <div class="progress mt-2" style="height: 4px;">
+                            <div class="progress-bar bg-light" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h3 id="kpiTauxContact">67.3%</h3>
+                                <p class="mb-0">Taux de Contact</p>
+                            </div>
+                            <i class="fas fa-phone fa-2x opacity-75"></i>
+                        </div>
+                        <div class="progress mt-2" style="height: 4px;">
+                            <div class="progress-bar bg-light" style="width: 67%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h3 id="kpiAgeMoyen">42.5</h3>
+                                <p class="mb-0">Âge Moyen</p>
+                            </div>
+                            <i class="fas fa-calendar fa-2x opacity-75"></i>
+                        </div>
+                        <div class="progress mt-2" style="height: 4px;">
+                            <div class="progress-bar bg-light" style="width: 85%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">Résumé de l'analyse</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <small class="text-muted">Communes couvertes</small>
+                    <h4 class="text-primary" id="nbCommunes">45</h4>
+                </div>
+                <div class="mb-3">
+                    <small class="text-muted">Types d'établissements</small>
+                    <h4 class="text-success" id="nbTypes">8</h4>
+                </div>
+                <div class="mb-3">
+                    <small class="text-muted">Fonctions du personnel</small>
+                    <h4 class="text-warning" id="nbFonctions">12</h4>
+                </div>
+                <div class="text-center mt-3">
+                    <button class="btn btn-sm btn-outline-primary" onclick="showDetailsModal()">
+                        <i class="fas fa-info-circle me-1"></i>Voir détails
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Graphiques principaux -->
+<div class="row mb-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Répartition des Établissements</h5>
+                <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-primary active" onclick="switchChart('etablissements', 'type')">Par Type</button>
+                    <button class="btn btn-outline-primary" onclick="switchChart('etablissements', 'commune')">Par Commune</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <canvas id="chartEtablissements" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Analyse du Personnel</h5>
+                <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-success active" onclick="switchChart('personnel', 'fonction')">Par Fonction</button>
+                    <button class="btn btn-outline-success" onclick="switchChart('personnel', 'age')">Par Âge</button>
+                    <button class="btn btn-outline-success" onclick="switchChart('personnel', 'genre')">Par Genre</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <canvas id="chartPersonnel" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Analyse comparative -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Analyse Comparative par Commune</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="chartComparatif" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tableaux détaillés -->
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">Top 10 - Établissements par Commune</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Commune</th>
+                                <th class="text-end">Nombre</th>
+                                <th class="text-end">%</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableTopCommunes">
+                            <tr><td colspan="3" class="text-center"><span class="loading"></span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">Répartition du Personnel par Fonction</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Fonction</th>
+                                <th class="text-end">Nombre</th>
+                                <th class="text-end">%</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableTopFonctions">
+                            <tr><td colspan="3" class="text-center"><span class="loading"></span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal détails -->
+<div class="modal fade" id="modalDetails" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Analyse Détaillée</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalDetailsContent">
+                <!-- Contenu dynamique -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let chartEtablissements = null;
+    let chartPersonnel = null;
+    let chartComparatif = null;
+
+    // Données simulées pour la démonstration
+    const simulatedData = {
+        etablissements: {
+            type: {
+                labels: ['École primaire', 'Collège', 'Lycée', 'Centre formation', 'Université'],
+                data: [450, 180, 89, 35, 15],
+                backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
+            },
+            commune: {
+                labels: ['Louga', 'Kebemer', 'Linguere', 'Keur Momar', 'Dahra'],
+                data: [120, 95, 78, 65, 52],
+                backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
+            }
+        },
+        personnel: {
+            fonction: {
+                labels: ['Enseignant', 'Directeur', 'Surveillant', 'Secrétaire', 'Autre'],
+                data: [2100, 180, 350, 120, 133],
+                backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6']
+            },
+            age: {
+                labels: ['20-30 ans', '30-40 ans', '40-50 ans', '50-60 ans', '60+ ans'],
+                data: [520, 890, 760, 580, 133],
+                backgroundColor: ['#74b9ff', '#0984e3', '#6c5ce7', '#a29bfe', '#fd79a8']
+            },
+            genre: {
+                labels: ['Hommes', 'Femmes'],
+                data: [1650, 1233],
+                backgroundColor: ['#3b82f6', '#ec4899']
+            }
+        }
+    };
+
+    // Initialiser les graphiques
+    function initCharts() {
+        // Graphique établissements
+        const ctxEtab = document.getElementById('chartEtablissements').getContext('2d');
+        chartEtablissements = new Chart(ctxEtab, {
+            type: 'doughnut',
+            data: simulatedData.etablissements.type,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+
+        // Graphique personnel
+        const ctxPers = document.getElementById('chartPersonnel').getContext('2d');
+        chartPersonnel = new Chart(ctxPers, {
+            type: 'bar',
+            data: simulatedData.personnel.fonction,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        // Graphique comparatif
+        const ctxComp = document.getElementById('chartComparatif').getContext('2d');
+        chartComparatif = new Chart(ctxComp, {
+            type: 'line',
+            data: {
+                labels: ['Louga', 'Kebemer', 'Linguere', 'Keur Momar', 'Dahra', 'Sagatta', 'Thiamene'],
+                datasets: [{
+                    label: 'Établissements',
+                    data: [120, 95, 78, 65, 52, 45, 38],
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    tension: 0.4
+                }, {
+                    label: 'Personnel',
+                    data: [450, 320, 280, 220, 180, 150, 120],
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+
+    // Changer le type de graphique
+    function switchChart(category, type) {
+        // Mettre à jour les boutons
+        document.querySelectorAll(`#chart${category.charAt(0).toUpperCase() + category.slice(1)} ~ .card-header .btn`).forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+
+        // Mettre à jour le graphique
+        if (category === 'etablissements') {
+            chartEtablissements.data = simulatedData.etablissements[type];
+            chartEtablissements.update();
+        } else if (category === 'personnel') {
+            chartPersonnel.data = simulatedData.personnel[type];
+            chartPersonnel.update();
+        }
+    }
+
+    // Mettre à jour tous les graphiques
+    function updateCharts() {
+        // Simuler le rechargement des données
+        setTimeout(() => {
+            chartEtablissements.update();
+            chartPersonnel.update();
+            chartComparatif.update();
+            updateTables();
+        }, 500);
+    }
+
+    // Mettre à jour les tableaux
+    function updateTables() {
+        // Table top communes
+        const tableCommunes = document.getElementById('tableTopCommunes');
+        tableCommunes.innerHTML = `
+            <tr><td>Louga</td><td class="text-end">120</td><td class="text-end">15.6%</td></tr>
+            <tr><td>Kebemer</td><td class="text-end">95</td><td class="text-end">12.4%</td></tr>
+            <tr><td>Linguere</td><td class="text-end">78</td><td class="text-end">10.1%</td></tr>
+            <tr><td>Keur Momar</td><td class="text-end">65</td><td class="text-end">8.5%</td></tr>
+            <tr><td>Dahra</td><td class="text-end">52</td><td class="text-end">6.8%</td></tr>
+        `;
+
+        // Table top fonctions
+        const tableFonctions = document.getElementById('tableTopFonctions');
+        tableFonctions.innerHTML = `
+            <tr><td>Enseignant</td><td class="text-end">2100</td><td class="text-end">72.8%</td></tr>
+            <tr><td>Surveillant</td><td class="text-end">350</td><td class="text-end">12.1%</td></tr>
+            <tr><td>Directeur</td><td class="text-end">180</td><td class="text-end">6.2%</td></tr>
+            <tr><td>Autre</td><td class="text-end">133</td><td class="text-end">4.6%</td></tr>
+            <tr><td>Secrétaire</td><td class="text-end">120</td><td class="text-end">4.2%</td></tr>
+        `;
+    }
+
+    // Afficher le modal de détails
+    function showDetailsModal() {
+        const content = `
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Statistiques Établissements</h6>
+                    <ul class="list-unstyled">
+                        <li><strong>Total:</strong> 769 établissements</li>
+                        <li><strong>Écoles primaires:</strong> 450 (58.5%)</li>
+                        <li><strong>Collèges:</strong> 180 (23.4%)</li>
+                        <li><strong>Lycées:</strong> 89 (11.6%)</li>
+                        <li><strong>Autres:</strong> 50 (6.5%)</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6>Statistiques Personnel</h6>
+                    <ul class="list-unstyled">
+                        <li><strong>Total:</strong> 2883 personnel</li>
+                        <li><strong>Enseignants:</strong> 2100 (72.8%)</li>
+                        <li><strong>Personnel administratif:</strong> 450 (15.6%)</li>
+                        <li><strong>Personnel de soutien:</strong> 333 (11.6%)</li>
+                    </ul>
+                </div>
+            </div>
+        `;
+        
+        document.getElementById('modalDetailsContent').innerHTML = content;
+        new bootstrap.Modal(document.getElementById('modalDetails')).show();
+    }
+
+    // Générer un rapport PDF
+    function generateReport() {
+        alert('Génération du rapport PDF en cours...');
+        // Implémenter la génération PDF
+    }
+
+    // Exporter vers Excel
+    function exportExcel() {
+        alert('Export Excel en cours...');
+        // Implémenter l'export Excel
+    }
+
+    // Initialisation
+    document.addEventListener('DOMContentLoaded', function() {
+        initCharts();
+        updateTables();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,81 @@
+{
+  "date_analyse": "2025-08-30T18:35:53.874752",
+  "etablissements": {
+    "total": 769,
+    "par_type": {
+      "ELEMENTAIRE": 413,
+      "PRESCOLAIRE": 256,
+      "DAARA_ELEMENTAIRE": 32,
+      "MOYEN_SECOND": 63,
+      "FORM_PROF": 5
+    }
+  },
+  "personnel": {
+    "fichier_1": 2315,
+    "fichier_2": 568,
+    "total_estime": 2883
+  },
+  "statistiques_detaillees": {
+    "etablissements_ELEMENTAIRE": {
+      "total": 413,
+      "colonnes": 19,
+      "arrondissements": 5,
+      "communes": 18,
+      "taux_contact": 97.09443099273608,
+      "taux_email": 88.86198547215496
+    },
+    "etablissements_PRESCOLAIRE": {
+      "total": 256,
+      "colonnes": 19,
+      "arrondissements": 5,
+      "communes": 16,
+      "taux_contact": 28.90625,
+      "taux_email": 18.359375
+    },
+    "etablissements_DAARA_ELEMENTAIRE": {
+      "total": 32,
+      "colonnes": 20,
+      "arrondissements": 4,
+      "communes": 11,
+      "taux_contact": 90.625,
+      "taux_email": 0.0
+    },
+    "etablissements_MOYEN_SECOND": {
+      "total": 63,
+      "colonnes": 19,
+      "arrondissements": 5,
+      "communes": 17,
+      "taux_contact": 0,
+      "taux_email": 0
+    },
+    "etablissements_FORM_PROF": {
+      "total": 5,
+      "colonnes": 16,
+      "arrondissements": 2,
+      "communes": 2,
+      "taux_contact": 0,
+      "taux_email": 0
+    },
+    "personnel_1": {
+      "total": 2315,
+      "age_moyen": 42.319528813978245,
+      "repartition_sexe": {
+        "M": 1338,
+        "F": 973,
+        "I1/3": 1,
+        "I2/1": 1
+      },
+      "enfants_moyen": 1.4677069787602948
+    },
+    "personnel_2": {
+      "total_general": 568,
+      "par_arrondissement": {
+        "COMMUNE DE LOUGA": 303,
+        "ARRONDISSEMENT DE K.M.SARR": 65,
+        "ARRONDISSEMENT DE SAKAL": 80,
+        "ARRONDISSEMENT DE MBEDIENE": 66,
+        "ARRONDISSEMENT DE KOKI": 54
+      }
+    }
+  }
+}

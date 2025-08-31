@@ -1,0 +1,430 @@
+{% extends "base.html" %}
+
+{% block title %}Rapports - IEF Louga{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Rapports et Analyses</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="window.location.href='/rapports/index'">
+                <i class="fas fa-chart-bar me-1"></i>Tableau de Bord
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Liste des rapports disponibles -->
+<div class="row">
+    {% for rapport in rapports %}
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="icon-circle bg-primary text-white me-3">
+                        {% if rapport.type == 'PDF' %}
+                            <i class="fas fa-file-pdf"></i>
+                        {% elif rapport.type == 'Excel' %}
+                            <i class="fas fa-file-excel text-success"></i>
+                        {% else %}
+                            <i class="fas fa-file-alt"></i>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <h5 class="card-title mb-1">{{ rapport.titre }}</h5>
+                        <small class="text-muted">Format: {{ rapport.type }}</small>
+                    </div>
+                </div>
+                <p class="card-text text-muted">{{ rapport.description }}</p>
+            </div>
+            <div class="card-footer bg-transparent">
+                <div class="d-grid gap-2">
+                    <!-- Boutons d'export en différents formats -->
+                    <div class="btn-group" role="group" aria-label="Formats d'export">
+                        <button class="btn btn-outline-danger btn-sm" onclick="exporterRapport('{{ rapport.id }}', 'pdf')">
+                            <i class="fas fa-file-pdf me-1"></i>PDF
+                        </button>
+                        <button class="btn btn-outline-success btn-sm" onclick="exporterRapport('{{ rapport.id }}', 'excel')">
+                            <i class="fas fa-file-excel me-1"></i>Excel
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="exporterRapport('{{ rapport.id }}', 'word')">
+                            <i class="fas fa-file-word me-1"></i>Word
+                        </button>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-info btn-sm flex-fill" onclick="previewRapport('{{ rapport.id }}')">
+                            <i class="fas fa-eye me-1"></i>Aperçu
+                        </button>
+                        <button class="btn btn-primary btn-sm flex-fill" onclick="genererRapport('{{ rapport.id }}')">
+                            <i class="fas fa-chart-line me-1"></i>Analyser
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Section de génération personnalisée -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-cogs me-2"></i>Export Personnalisé
+        </h5>
+    </div>
+    <div class="card-body">
+        <form id="customExportForm" method="POST" action="{{ url_for('rapports.export_personnalise') }}">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Type de données</label>
+                    <select class="form-select" name="data_type" required>
+                        <option value="">Sélectionner...</option>
+                        <option value="etablissements">Établissements</option>
+                        <option value="personnel">Personnel</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Format d'export</label>
+                    <select class="form-select" name="format" required>
+                        <option value="">Sélectionner...</option>
+                        <option value="pdf">
+                            <i class="fas fa-file-pdf"></i> PDF
+                        </option>
+                        <option value="excel">Excel (XLSX)</option>
+                        <option value="word">Word (DOCX)</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Titre personnalisé</label>
+                    <input type="text" class="form-control" name="titre" placeholder="Mon rapport personnalisé">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">&nbsp;</label>
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="fas fa-download me-1"></i>Exporter
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Filtres conditionnels -->
+            <div class="row g-3 mt-2" id="filtres-etablissements" style="display: none;">
+                <div class="col-12">
+                    <h6 class="text-primary">Filtres pour Établissements</h6>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Type</label>
+                    <select class="form-select" name="type_etablissement">
+                        <option value="">Tous les types</option>
+                        <option value="Public">Public</option>
+                        <option value="Privé">Privé</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Commune</label>
+                    <input type="text" class="form-control" name="commune" placeholder="Nom de la commune">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Contact</label>
+                    <select class="form-select" name="avec_contact">
+                        <option value="">Tous</option>
+                        <option value="1">Avec contact seulement</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="row g-3 mt-2" id="filtres-personnel" style="display: none;">
+                <div class="col-12">
+                    <h6 class="text-primary">Filtres pour Personnel</h6>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Genre</label>
+                    <select class="form-select" name="genre">
+                        <option value="">Tous</option>
+                        <option value="Homme">Homme</option>
+                        <option value="Femme">Femme</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Fonction</label>
+                    <select class="form-select" name="fonction">
+                        <option value="">Toutes</option>
+                        <option value="Enseignant">Enseignant</option>
+                        <option value="Directeur">Directeur</option>
+                        <option value="Administratif">Administratif</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Établissement</label>
+                    <select class="form-select" name="etablissement_id">
+                        <option value="">Tous les établissements</option>
+                        <!-- Options will be populated by JavaScript -->
+                    </select>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Historique des rapports générés -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h5 class="mb-0">Historique des Rapports</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Format</th>
+                        <th>Taille</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="historiqueRapports">
+                    <tr>
+                        <td>30/08/2025 14:30</td>
+                        <td><span class="badge bg-primary">Établissements</span></td>
+                        <td>Synthèse des établissements - Année 2024</td>
+                        <td><i class="fas fa-file-pdf text-danger"></i> PDF</td>
+                        <td>2.4 MB</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary me-1" title="Télécharger">
+                                <i class="fas fa-download"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" title="Supprimer">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>29/08/2025 16:45</td>
+                        <td><span class="badge bg-success">Personnel</span></td>
+                        <td>Analyse démographique du personnel</td>
+                        <td><i class="fas fa-file-excel text-success"></i> Excel</td>
+                        <td>1.8 MB</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary me-1" title="Télécharger">
+                                <i class="fas fa-download"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" title="Supprimer">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>28/08/2025 09:15</td>
+                        <td><span class="badge bg-info">Synthèse</span></td>
+                        <td>Rapport général - Toutes données</td>
+                        <td><i class="fas fa-file-pdf text-danger"></i> PDF</td>
+                        <td>5.2 MB</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary me-1" title="Télécharger">
+                                <i class="fas fa-download"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" title="Supprimer">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block styles %}
+<style>
+.icon-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    transition: transform 0.2s ease-in-out;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.loading {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(0,0,0,.1);
+    border-radius: 50%;
+    border-top-color: #007bff;
+    animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Export d'un rapport dans un format spécifique
+    function exporterRapport(rapportId, format) {
+        const button = event.target;
+        const originalText = button.innerHTML;
+        button.innerHTML = '<span class="loading"></span>';
+        button.disabled = true;
+
+        // Déterminer le type de données selon le rapport
+        let dataType = '';
+        switch(rapportId) {
+            case 'etablissements_synthese':
+            case 'cartographie_etablissements':
+            case 'contacts_qualite':
+                dataType = 'etablissements';
+                break;
+            case 'personnel_demographique':
+                dataType = 'personnel';
+                break;
+            default:
+                dataType = 'etablissements';
+        }
+
+        // Rediriger vers l'URL d'export
+        window.location.href = `/rapports/export/${dataType}/${format}`;
+        
+        // Restaurer le bouton après un délai
+        setTimeout(() => {
+            button.innerHTML = originalText;
+            button.disabled = false;
+        }, 2000);
+    }
+
+    // Aperçu d'un rapport
+    function previewRapport(rapportId) {
+        // Ouvrir l'aperçu dans une nouvelle fenêtre
+        const url = `/rapports/apercu/${rapportId}`;
+        window.open(url, '_blank', 'width=800,height=600');
+    }
+
+    // Générer un rapport spécifique (analyse interactive)
+    function genererRapport(rapportId) {
+        const button = event.target;
+        const originalText = button.innerHTML;
+        button.innerHTML = '<span class="loading"></span> Analyse...';
+        button.disabled = true;
+
+        // Rediriger vers l'analyse interactive
+        setTimeout(() => {
+            window.location.href = `/rapports/analyser/${rapportId}`;
+            
+            setTimeout(() => {
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }, 2000);
+        }, 1000);
+    }
+
+    // Gestion des filtres conditionnels
+    function toggleFiltres() {
+        const dataType = document.querySelector('select[name="data_type"]').value;
+        const filtresEtab = document.getElementById('filtres-etablissements');
+        const filtresPersonnel = document.getElementById('filtres-personnel');
+        
+        // Masquer tous les filtres
+        filtresEtab.style.display = 'none';
+        filtresPersonnel.style.display = 'none';
+        
+        // Afficher les filtres appropriés
+        if (dataType === 'etablissements') {
+            filtresEtab.style.display = 'block';
+        } else if (dataType === 'personnel') {
+            filtresPersonnel.style.display = 'block';
+        }
+    }
+
+    // Validation du formulaire d'export personnalisé
+    function validateCustomExport(event) {
+        const dataType = document.querySelector('select[name="data_type"]').value;
+        const format = document.querySelector('select[name="format"]').value;
+        
+        if (!dataType || !format) {
+            event.preventDefault();
+            alert('Veuillez sélectionner le type de données et le format d\'export.');
+            return false;
+        }
+        
+        // Afficher un message de progression
+        const submitBtn = event.target.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<span class="loading"></span> Export en cours...';
+        submitBtn.disabled = true;
+        
+        return true;
+    }
+
+    // Charger les établissements pour le filtre personnel
+    async function loadEtablissements() {
+        try {
+            const response = await fetch('/etablissements/api/liste');
+            const etablissements = await response.json();
+            
+            const select = document.querySelector('select[name="etablissement_id"]');
+            
+            etablissements.forEach(etab => {
+                const option = document.createElement('option');
+                option.value = etab.id;
+                option.textContent = etab.nom;
+                select.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Erreur lors du chargement des établissements:', error);
+        }
+    }
+
+    // Nettoyage des fichiers temporaires
+    function nettoyerExports() {
+        if (confirm('Êtes-vous sûr de vouloir nettoyer les fichiers d\'export temporaires ?')) {
+            window.location.href = '/rapports/nettoyer-exports';
+        }
+    }
+
+    // Initialisation
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('Page rapports avec export chargée avec succès');
+        
+        // Event listeners
+        const dataTypeSelect = document.querySelector('select[name="data_type"]');
+        if (dataTypeSelect) {
+            dataTypeSelect.addEventListener('change', toggleFiltres);
+        }
+        
+        const customExportForm = document.getElementById('customExportForm');
+        if (customExportForm) {
+            customExportForm.addEventListener('submit', validateCustomExport);
+        }
+        
+        // Charger les établissements pour les filtres
+        loadEtablissements();
+        
+        // Ajouter un bouton de nettoyage dans l'en-tête
+        const headerActions = document.createElement('div');
+        headerActions.className = 'float-end';
+        headerActions.innerHTML = `
+            <button type="button" class="btn btn-outline-warning btn-sm" onclick="nettoyerExports()">
+                <i class="fas fa-broom me-1"></i>Nettoyer exports
+            </button>
+        `;
+        
+        const pageTitle = document.querySelector('.container-fluid h2');
+        if (pageTitle) {
+            pageTitle.parentNode.insertBefore(headerActions, pageTitle.nextSibling);
+        }
+    });
+</script>
+{% endblock %}

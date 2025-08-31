@@ -1,0 +1,95 @@
+================================================================================
+RAPPORT D'ANALYSE EXHAUSTIVE - IEF LOUGA
+Data Analyst International
+Date: 30/08/2025 18:33:09
+================================================================================
+
+RÉSUMÉ EXÉCUTIF
+--------------------
+• Nombre de fichiers analysés: 3
+• Nombre total d'onglets: 11
+• Nombre total de lignes: 3,663
+• Nombre total de colonnes: 176
+• Taille totale des données: 0.62 MB
+
+FICHIER: bd.xlsx
+==================================================
+Nombre d'onglets: 5
+Liste des onglets: ELEMENTAIRE, PRESCOLAIRE, DAARA_ELEMENTAIRE, MOYEN_SECOND, FORM_PROF
+
+  ONGLET: ELEMENTAIRE
+  ---------------------
+  Dimensions: 414 lignes × 19 colonnes
+  Cellules vides: 1160 (14.7%)
+  Nombre de colonnes analysées: 19
+
+  ONGLET: PRESCOLAIRE
+  ---------------------
+  Dimensions: 257 lignes × 19 colonnes
+  Cellules vides: 1534 (31.4%)
+  Nombre de colonnes analysées: 19
+
+  ONGLET: DAARA_ELEMENTAIRE
+  ---------------------------
+  Dimensions: 33 lignes × 20 colonnes
+  Cellules vides: 259 (39.2%)
+  Nombre de colonnes analysées: 20
+
+  ONGLET: MOYEN_SECOND
+  ----------------------
+  Dimensions: 64 lignes × 19 colonnes
+  Cellules vides: 186 (15.3%)
+  Nombre de colonnes analysées: 19
+
+  ONGLET: FORM_PROF
+  -------------------
+  Dimensions: 6 lignes × 16 colonnes
+  Cellules vides: 40 (41.7%)
+  Nombre de colonnes analysées: 16
+
+FICHIER: personnel enseignant 1.xlsx
+==================================================
+Nombre d'onglets: 1
+Liste des onglets: Feuil1
+
+  ONGLET: Feuil1
+  ----------------
+  Dimensions: 2316 lignes × 23 colonnes
+  Cellules vides: 2321 (4.4%)
+  Nombre de colonnes analysées: 23
+
+FICHIER: personnel enseignant 2.xlsx
+==================================================
+Nombre d'onglets: 5
+Liste des onglets: COMMUNE DE LOUGA, ARRONDISSEMENT DE K.M.SARR, ARRONDISSEMENT DE SAKAL, ARRONDISSEMENT DE MBEDIENE, ARRONDISSEMENT DE KOKI
+
+  ONGLET: COMMUNE DE LOUGA
+  --------------------------
+  Dimensions: 304 lignes × 12 colonnes
+  Cellules vides: 1 (0.0%)
+  Nombre de colonnes analysées: 12
+
+  ONGLET: ARRONDISSEMENT DE K.M.SARR
+  ------------------------------------
+  Dimensions: 66 lignes × 12 colonnes
+  Cellules vides: 0 (0.0%)
+  Nombre de colonnes analysées: 12
+
+  ONGLET: ARRONDISSEMENT DE SAKAL
+  ---------------------------------
+  Dimensions: 81 lignes × 12 colonnes
+  Cellules vides: 0 (0.0%)
+  Nombre de colonnes analysées: 12
+
+  ONGLET: ARRONDISSEMENT DE MBEDIENE
+  ------------------------------------
+  Dimensions: 67 lignes × 12 colonnes
+  Cellules vides: 0 (0.0%)
+  Nombre de colonnes analysées: 12
+
+  ONGLET: ARRONDISSEMENT DE KOKI
+  --------------------------------
+  Dimensions: 55 lignes × 12 colonnes
+  Cellules vides: 0 (0.0%)
+  Nombre de colonnes analysées: 12
+

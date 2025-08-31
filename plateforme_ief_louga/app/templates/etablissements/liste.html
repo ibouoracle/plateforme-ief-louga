@@ -1,0 +1,378 @@
+{% extends "base.html" %}
+
+{% block title %}Établissements - IEF Louga{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Gestion des Établissements</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalNouvelEtablissement">
+                <i class="fas fa-plus me-1"></i>Nouvel Établissement
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="exportEtablissements()">
+                <i class="fas fa-download me-1"></i>Exporter
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Filtres et recherche -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3" id="filterForm">
+            <div class="col-md-3">
+                <label class="form-label">Recherche</label>
+                <input type="text" class="form-control" name="search" value="{{ request.args.get('search', '') }}" 
+                       placeholder="Nom, directeur, commune...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Type</label>
+                <select class="form-select" name="type">
+                    <option value="">Tous les types</option>
+                    {% for type_etab in types_etablissements %}
+                        <option value="{{ type_etab }}" 
+                                {% if request.args.get('type') == type_etab %}selected{% endif %}>
+                            {{ type_etab }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Commune</label>
+                <select class="form-select" name="commune">
+                    <option value="">Toutes les communes</option>
+                    {% for commune in communes %}
+                        <option value="{{ commune }}" 
+                                {% if request.args.get('commune') == commune %}selected{% endif %}>
+                            {{ commune }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Statut</label>
+                <select class="form-select" name="statut">
+                    <option value="">Tous les statuts</option>
+                    <option value="public" {% if request.args.get('statut') == 'public' %}selected{% endif %}>Public</option>
+                    <option value="prive" {% if request.args.get('statut') == 'prive' %}selected{% endif %}>Privé</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search me-1"></i>Filtrer
+                    </button>
+                    <a href="{{ url_for('etablissements.liste') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-1"></i>Effacer
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Statistiques rapides -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-primary">{{ pagination.total }}</h3>
+                <p class="text-muted mb-0">Total Établissements</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-success">{{ stats.avec_contact }}</h3>
+                <p class="text-muted mb-0">Avec Contact</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-warning">{{ stats.publics }}</h3>
+                <p class="text-muted mb-0">Publics</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-info">{{ stats.prives }}</h3>
+                <p class="text-muted mb-0">Privés</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Liste des établissements -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="card-title mb-0">Liste des Établissements</h5>
+    </div>
+    <div class="card-body">
+        {% if etablissements %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>
+                                <a href="{{ url_for('etablissements.liste', sort='nom', 
+                                         order='desc' if request.args.get('sort') == 'nom' and request.args.get('order') == 'asc' else 'asc',
+                                         **request.args) }}" 
+                                   class="text-decoration-none">
+                                    Nom
+                                    {% if request.args.get('sort') == 'nom' %}
+                                        <i class="fas fa-sort-{{ 'up' if request.args.get('order') == 'asc' else 'down' }}"></i>
+                                    {% endif %}
+                                </a>
+                            </th>
+                            <th>Type</th>
+                            <th>Directeur</th>
+                            <th>Commune</th>
+                            <th>Contact</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for etablissement in etablissements %}
+                            <tr>
+                                <td>
+                                    <strong>{{ etablissement.nom }}</strong>
+                                    {% if etablissement.observations %}
+                                        <br><small class="text-muted">{{ etablissement.observations[:50] }}...</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ etablissement.type_etablissement }}</span>
+                                </td>
+                                <td>
+                                    {% if etablissement.directeur %}
+                                        {{ etablissement.directeur }}
+                                    {% else %}
+                                        <span class="text-muted">Non renseigné</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ etablissement.commune }}</td>
+                                <td>
+                                    {% if etablissement.telephone %}
+                                        <i class="fas fa-phone text-success me-1"></i>{{ etablissement.telephone }}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if etablissement.statut %}
+                                        <span class="badge bg-{{ 'primary' if etablissement.statut == 'public' else 'warning' }}">
+                                            {{ etablissement.statut.title() }}
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{{ url_for('etablissements.detail', id=etablissement.id) }}" 
+                                           class="btn btn-outline-primary" title="Voir détails">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-outline-secondary" 
+                                                onclick="editEtablissement({{ etablissement.id }})" title="Modifier">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger" 
+                                                onclick="deleteEtablissement({{ etablissement.id }})" title="Supprimer">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if pagination.pages > 1 %}
+                <nav aria-label="Pagination des établissements">
+                    <ul class="pagination justify-content-center">
+                        {% if pagination.has_prev %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('etablissements.liste', page=pagination.prev_num, **request.args) }}">
+                                    <i class="fas fa-chevron-left"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% for page_num in pagination.iter_pages() %}
+                            {% if page_num %}
+                                {% if page_num != pagination.page %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('etablissements.liste', page=page_num, **request.args) }}">
+                                            {{ page_num }}
+                                        </a>
+                                    </li>
+                                {% else %}
+                                    <li class="page-item active">
+                                        <span class="page-link">{{ page_num }}</span>
+                                    </li>
+                                {% endif %}
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if pagination.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('etablissements.liste', page=pagination.next_num, **request.args) }}">
+                                    <i class="fas fa-chevron-right"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-school fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">Aucun établissement trouvé</h5>
+                <p class="text-muted">Essayez de modifier vos critères de recherche.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal Nouvel Établissement -->
+<div class="modal fade" id="modalNouvelEtablissement" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Nouvel Établissement</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formNouvelEtablissement">
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Nom de l'établissement *</label>
+                            <input type="text" class="form-control" name="nom" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Type d'établissement *</label>
+                            <select class="form-select" name="type_etablissement" required>
+                                <option value="">Sélectionner...</option>
+                                <option value="École primaire">École primaire</option>
+                                <option value="Collège">Collège</option>
+                                <option value="Lycée">Lycée</option>
+                                <option value="Université">Université</option>
+                                <option value="Centre de formation">Centre de formation</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Directeur</label>
+                            <input type="text" class="form-control" name="directeur">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Commune *</label>
+                            <input type="text" class="form-control" name="commune" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Téléphone</label>
+                            <input type="tel" class="form-control" name="telephone">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Statut</label>
+                            <select class="form-select" name="statut">
+                                <option value="">Sélectionner...</option>
+                                <option value="public">Public</option>
+                                <option value="prive">Privé</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Observations</label>
+                            <textarea class="form-control" name="observations" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Soumission du formulaire de nouvel établissement
+    document.getElementById('formNouvelEtablissement').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const data = Object.fromEntries(formData);
+        
+        fetch('/api/etablissements', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Erreur lors de l\'enregistrement: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            alert('Erreur lors de l\'enregistrement');
+        });
+    });
+
+    // Modifier un établissement
+    function editEtablissement(id) {
+        // Implémenter la modification
+        window.location.href = `/etablissements/${id}/edit`;
+    }
+
+    // Supprimer un établissement
+    function deleteEtablissement(id) {
+        if (confirm('Êtes-vous sûr de vouloir supprimer cet établissement ?')) {
+            fetch(`/api/etablissements/${id}`, {
+                method: 'DELETE'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Erreur lors de la suppression: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                alert('Erreur lors de la suppression');
+            });
+        }
+    }
+
+    // Exporter les établissements
+    function exportEtablissements() {
+        const params = new URLSearchParams(window.location.search);
+        params.set('export', 'excel');
+        window.open(`/etablissements/export?${params.toString()}`);
+    }
+</script>
+{% endblock %}
